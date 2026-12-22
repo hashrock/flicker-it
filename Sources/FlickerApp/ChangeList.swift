@@ -1,41 +1,30 @@
 import FlickerCore
 import SwiftUI
 
+/// 根拠として残す、検出した変化の全件。
 struct ChangeList: View {
     let review: Review
     let items: [Review.Item]
 
     var body: some View {
-        List {
-            if review.operations == nil {
-                section(.unknown)
-            } else {
-                section(.spontaneous)
-                section(.operation)
+        DisclosureGroup("検出した変化(\(review.result.changes.count) 件)") {
+            ForEach(causes, id: \.self) { cause in
+                let matching = items.filter { $0.cause == cause }
+                Text("\(cause.label)(\(matching.count) 件)").font(.caption).foregroundStyle(.secondary)
+                ForEach(matching) { item in
+                    Button { review.show(item.change) } label: { ChangeRow(item: item) }
+                        .buttonStyle(.plain)
+                }
             }
-        }
-        .overlay {
-            if review.result.changes.isEmpty {
-                ContentUnavailableView("変化はありませんでした", systemImage: "checkmark.circle")
-            }
-        }
-        .safeAreaInset(edge: .bottom) {
             let hiddenCount = review.result.changes.count - items.count
             if hiddenCount > 0 {
-                Text("小さな変化を \(hiddenCount) 件隠しています")
-                    .font(.caption).foregroundStyle(.secondary).padding(8)
+                Text("小さな変化を \(hiddenCount) 件隠しています").font(.caption).foregroundStyle(.secondary)
             }
         }
     }
 
-    private func section(_ cause: Cause) -> some View {
-        let matching = items.filter { $0.cause == cause }
-        return Section("\(cause.sectionTitle)(\(matching.count) 件)") {
-            ForEach(matching) { item in
-                Button { review.show(item.change) } label: { ChangeRow(item: item) }
-                    .buttonStyle(.plain)
-            }
-        }
+    private var causes: [Cause] {
+        review.operations == nil ? [.unknown] : [.spontaneous, .operation]
     }
 }
 

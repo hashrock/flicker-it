@@ -21,6 +21,11 @@ extension Change {
         return isCaused || isDelayedHoverResponse(after: earlier) ? .operation : .spontaneous
     }
 
+    /// - Parameter operations: 変化より前の操作を時刻順に
+    func respondsToHover(_ operations: [UserOperation]) -> Bool {
+        operations.contains { $0.kind == .move && start - $0.time <= Hover.tooltipDelay && isHoverResponse(to: $0) }
+    }
+
     private func isHoverResponse(to move: UserOperation) -> Bool {
         guard let position = move.position, initialArea <= Hover.maximumArea else { return false }
         return initialRegion.insetBy(dx: -Hover.reach, dy: -Hover.reach).contains(position)

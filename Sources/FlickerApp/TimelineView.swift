@@ -97,7 +97,7 @@ struct TimelineView: View {
         if let nearest {
             review.show(nearest.change)
         } else {
-            review.seek(to: point.x / width * review.result.duration)
+            review.jump(to: point.x / width * review.result.duration)
         }
     }
 }

@@ -35,11 +35,35 @@ struct VideoWithChangeMap: View {
                                 lineWidth: (item.cause == .operation ? 1.5 : 4) / scale)
                         }
                     }
+                    if let finding = review.selectedFinding {
+                        draw(finding.highlight, in: context, scale: scale)
+                    }
                 }
             }
             .aspectRatio(review.result.videoSize, contentMode: .fit)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.black)
+    }
+
+    private func draw(_ highlight: Finding.Highlight, in context: GraphicsContext, scale: CGFloat) {
+        let line = 4 / scale
+        switch highlight {
+        case .regions(let regions):
+            for region in regions {
+                context.fill(Path(region), with: .color(.findingHighlight.opacity(0.2)))
+                context.stroke(Path(region), with: .color(.findingHighlight), lineWidth: line)
+            }
+        case .path(let from, let to):
+            let path = Path { $0.move(to: from); $0.addLine(to: to) }
+            context.stroke(path, with: .color(.findingHighlight), lineWidth: line)
+            // 輪が始点、塗りつぶしが終点
+            context.stroke(circle(at: from, radius: 10 / scale), with: .color(.findingHighlight), lineWidth: line)
+            context.fill(circle(at: to, radius: 12 / scale), with: .color(.findingHighlight))
+        }
+    }
+
+    private func circle(at center: CGPoint, radius: CGFloat) -> Path {
+        Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
     }
 
     /// 全期間では、何度も変わった場所ほど濃く重なる
@@ -49,6 +73,8 @@ struct VideoWithChangeMap: View {
         switch review.mapRange {
         case .hidden: []
         case .whole: items
+        // 指摘を見ている間は、その場所だけを示す
+        case .current where review.selectedFinding != nil: []
         case .current:
             items.filter { $0.change.start <= review.time + 0.001 && review.time <= $0.change.end + Self.afterglow }
         }

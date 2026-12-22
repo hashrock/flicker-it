@@ -18,18 +18,13 @@ public struct UserOperation: Codable, Equatable, Sendable {
     /// 動画の先頭からの秒数
     public var time: Double
     public var kind: Kind
-    /// ポインタの位置(動画のピクセル、左上原点)。move だけが持つ
+    /// ポインタの位置(動画のピクセル、左上原点)。move と click だけが持つ
     public var position: CGPoint?
 
-    public init(time: Double, kind: Kind) {
+    public init(time: Double, kind: Kind, position: CGPoint? = nil) {
         self.time = time
         self.kind = kind
-    }
-
-    public static func move(to position: CGPoint, time: Double) -> UserOperation {
-        var operation = UserOperation(time: time, kind: .move)
-        operation.position = position
-        return operation
+        self.position = position
     }
 }
 

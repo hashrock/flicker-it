@@ -20,7 +20,7 @@ struct ReviewView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             .frame(minWidth: 520)
-            ChangeList(review: review, items: items)
+            FindingList(review: review, items: items)
                 .frame(minWidth: 250, idealWidth: 290, maxWidth: 420)
         }
         .navigationSubtitle(review.video.lastPathComponent)

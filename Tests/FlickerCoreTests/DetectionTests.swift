@@ -31,17 +31,20 @@ struct DetectionTests {
         let changes = try await detect("pointer")
         try #require(changes.map { $0.start.rounded() } == [2, 4, 6, 8])
 
+        let move = { (x: Double, y: Double, time: Double) in
+            UserOperation(time: time, kind: .move, position: CGPoint(x: x, y: y))
+        }
         // 0.5秒にツールチップの場所で止まる。3.5秒からは通知と離れた場所を、7.5秒からは全面が変わる中を動く
-        let moves = [0.3, 0.5].map { UserOperation.move(to: CGPoint(x: 110, y: 190), time: $0) }
-            + stride(from: 3.5, through: 4.2, by: 0.05).map { .move(to: CGPoint(x: 120 + $0 * 10, y: 210), time: $0) }
-            + stride(from: 7.5, through: 8.2, by: 0.05).map { .move(to: CGPoint(x: 320, y: 200), time: $0) }
+        let moves = [0.3, 0.5].map { move(110, 190, $0) }
+            + stride(from: 3.5, through: 4.2, by: 0.05).map { move(120 + $0 * 10, 210, $0) }
+            + stride(from: 7.5, through: 8.2, by: 0.05).map { move(320, 200, $0) }
         let drag = stride(from: 5.5, through: 6.2, by: 0.05).map { UserOperation(time: $0, kind: .drag) }
         let causes = { (operations: [UserOperation]) -> [Cause] in
             let log = OperationLog(operations: operations)
             return changes.map { $0.cause(operations: log.operations, operationWindow: 1.0) }
         }
         #expect(causes(moves + drag) == [.operation, .spontaneous, .operation, .spontaneous])
-        #expect(causes([.move(to: CGPoint(x: 110, y: 190), time: 0.5), .move(to: CGPoint(x: 600, y: 390), time: 0.8)])
+        #expect(causes([move(110, 190, 0.5), move(600, 390, 0.8)])
             .first == .spontaneous, "通り過ぎた後に出た変化は、ホバーへの反応ではない")
     }
 

@@ -50,20 +50,20 @@ final class OperationRecorder: @unchecked Sendable {
             counts[index] = count
             let elapsed = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: type)
             let time = HostClock.now.seconds - elapsed
-            if kind == .move {
-                recordMove(time: time)
-            } else if target.receives(kind) {
-                record(UserOperation(time: time, kind: kind))
+            switch kind {
+            // 移動は位置で変化と結びつけるので、ポインタがウィンドウの外へ出たことも残す
+            case .move:
+                if let position = pointerPosition { record(UserOperation(time: time, kind: kind, position: position)) }
+            case .click:
+                if target.receives(kind) { record(UserOperation(time: time, kind: kind, position: pointerPosition)) }
+            case .drag, .release, .scroll, .key:
+                if target.receives(kind) { record(UserOperation(time: time, kind: kind)) }
             }
         }
     }
 
-    /// 移動は位置で変化と結びつけるので、ポインタがウィンドウの外へ出たことも残す
-    private func recordMove(time: Double) {
-        guard let pointer = CGEvent(source: nil)?.location,
-              let position = geometry.videoPosition(ofScreenPoint: pointer)
-        else { return }
-        record(.move(to: position, time: time))
+    private var pointerPosition: CGPoint? {
+        CGEvent(source: nil).flatMap { geometry.videoPosition(ofScreenPoint: $0.location) }
     }
 
     private func record(_ operation: UserOperation) {

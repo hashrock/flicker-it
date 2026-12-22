@@ -51,15 +51,17 @@ public final class WindowRecording: NSObject, @unchecked Sendable {
         let stream = SCStream(filter: filter, configuration: configuration, delegate: recording)
         try stream.addStreamOutput(recording, type: .screen, sampleHandlerQueue: recording.queue)
         recording.stream = stream
-        try await stream.startCapture()
-        recording.watchVisibility(of: target)
         do {
+            try await stream.startCapture()
+            recording.watchVisibility(of: target)
             // macOS が対象に付ける「共有中」の印を、変化として記録しないように待つ
             try await Task.sleep(for: .milliseconds(500))
             try await recording.captureInitialImage(of: target, filter: filter, configuration: configuration)
         } catch {
             recording.windowWatch?.cancel()
             try? await stream.stopCapture()
+            // 書きかけの空の動画も消える
+            recording.writer.cancelWriting()
             throw error
         }
         return recording

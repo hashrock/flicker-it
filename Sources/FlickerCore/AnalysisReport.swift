@@ -13,8 +13,9 @@ public struct AnalysisReport: Codable, Sendable {
     public var grid: CellGrid
     public var settings: AnalysisSettings
     public var operationWindow: Double
-    /// 操作の記録がなければ null
+    /// operations と findings は、操作の記録がなければ項目ごと省く
     public var operations: [UserOperation]?
+    public var findings: [Finding]?
     public var changes: [Entry]
 
     public init(_ video: VideoChanges, operations: [UserOperation]?, operationWindow: Double) {
@@ -24,6 +25,7 @@ public struct AnalysisReport: Codable, Sendable {
         settings = video.settings
         self.operationWindow = operationWindow
         self.operations = operations
+        findings = video.findings(operations: operations, operationWindow: operationWindow)
         changes = video.changes.map {
             Entry(
                 cause: $0.cause(operations: operations, operationWindow: operationWindow),
